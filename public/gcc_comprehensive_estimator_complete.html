@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCC Setup Cost Estimator - India 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0f172a; --secondary: #1e40af; --accent: #3b82f6;
+            --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0;
+            --text: #334155; --text-light: #64748b;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: var(--text); min-height: 100vh; padding: 1.5rem; line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 3px solid var(--accent); }
+        h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; color: var(--primary); margin-bottom: 0.75rem; }
+        .subtitle { font-size: 1.1rem; color: var(--text-light); margin-bottom: 1rem; font-weight: 500; }
+        .disclaimer {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b; padding: 1.25rem; border-radius: 8px;
+            margin: 1.5rem 0; font-size: 0.95rem; color: #92400e; line-height: 1.7;
+        }
+        .disclaimer strong { color: #78350f; display: block; margin-bottom: 0.5rem; font-size: 1.05rem; }
+        .card {
+            background: var(--card); border-radius: 16px; padding: 2rem; margin-bottom: 2rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06); border: 1px solid var(--border);
+        }
+        .section-title {
+            font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 600;
+            color: var(--primary); margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--border);
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 0.5rem; color: var(--primary); font-size: 0.95rem; }
+        input, select {
+            padding: 0.85rem 1rem; border: 2px solid var(--border); border-radius: 10px;
+            font-size: 1rem; font-family: 'Inter', sans-serif; background: var(--bg);
+        }
+        input:focus, select:focus {
+            outline: none; border-color: var(--accent); background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .calculate-btn {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--secondary) 100%);
+            color: white; border: none; padding: 1.1rem 3rem; font-size: 1.1rem;
+            font-weight: 600; border-radius: 12px; cursor: pointer; display: block;
+            margin: 2rem auto 0; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        .calculate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(59, 130, 246, 0.4); }
+        .results { display: none; animation: fadeIn 0.6s ease; }
+        .results.show { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+        .result-item {
+            background: linear-gradient(135deg, #f0f9ff 0%, white 100%); padding: 1.5rem;
+            border-radius: 12px; border: 1px solid var(--border);
+        }
+        .result-label {
+            font-size: 0.85rem; color: var(--text-light); margin-bottom: 0.5rem;
+            text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+        }
+        .result-value {
+            font-family: 'Playfair Display', serif; font-size: 1.9rem;
+            font-weight: 700; color: var(--secondary);
+        }
+        .result-value.highlight {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2.3rem;
+        }
+        .breakdown-table { width: 100%; margin-top: 1rem; border-collapse: separate; border-spacing: 0 0.5rem; }
+        .breakdown-table th {
+            text-align: left; font-weight: 600; color: var(--primary); padding: 1rem;
+            background: var(--bg); font-size: 0.9rem; text-transform: uppercase;
+        }
+        .breakdown-table th:first-child { border-radius: 10px 0 0 10px; }
+        .breakdown-table th:last-child { border-radius: 0 10px 10px 0; text-align: right; }
+        .breakdown-table td { padding: 1rem; background: white; border: 1px solid var(--border); }
+        .breakdown-table tr td:first-child { font-weight: 600; color: var(--primary); border-radius: 10px 0 0 10px; }
+        .breakdown-table tr td:last-child { text-align: right; font-weight: 600; border-radius: 0 10px 10px 0; }
+        .breakdown-table tr.total td {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            color: white; font-weight: 700; font-size: 1.1rem;
+        }
+        .breakdown-table tr.subtotal td {
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+            color: var(--primary); font-weight: 700;
+        }
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            h1 { font-size: 1.9rem; }
+            .result-grid { grid-template-columns: 1fr; }
+        }
+        .helper-text { font-size: 0.85rem; color: var(--text-light); margin-top: 0.3rem; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🇮🇳 GCC Setup Cost Estimator</h1>
+            <p class="subtitle">Comprehensive India Global Capability Center Planning Tool 2026</p>
+            <div class="disclaimer">
+                <strong>⚠️ Important Disclaimer</strong>
+                This estimator provides indicative cost ranges based on market research and industry benchmarks as of March 2026. Actual costs may vary significantly based on specific requirements, market conditions, vendor negotiations, city location, regulatory changes, and timing. These estimates should be used for preliminary budgeting and planning purposes only and do not constitute financial, legal, or professional advice. Please consult with qualified professional advisors, including legal counsel, accountants, and GCC consultants, for detailed cost analysis, compliance requirements, and comprehensive planning tailored to your specific needs.
+            </div>
+        </header>
+
+        <form id="estimatorForm">
+            <div class="card">
+                <h2 class="section-title">📋 Client Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="clientName">Company Name</label>
+                        <input type="text" id="clientName" placeholder="Enter company name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="industry">Industry Vertical</label>
+                        <select id="industry" required>
+                            <option value="Technology">Technology & SaaS</option>
+                            <option value="BFSI">Banking & Financial Services</option>
+                            <option value="Healthcare">Healthcare & Life Sciences</option>
+                            <option value="Retail">Retail & E-commerce</option>
+                            <option value="Manufacturing">Manufacturing & Industrial</option>
+                            <option value="Consulting">Consulting & Professional Services</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">📍 Location & Infrastructure</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="location">Target City</label>
+                        <select id="location" required>
+                            <option value="Bangalore">Bangalore</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Chennai">Chennai</option>
+                            <option value="Delhi NCR">Delhi NCR</option>
+                            <option value="Ahmedabad">Ahmedabad</option>
+                            <option value="Tier 2">Tier 2 Cities (Kochi, Jaipur, Chandigarh)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="officeGrade">Office Grade</label>
+                        <select id="officeGrade" required>
+                            <option value="Grade B">Grade B (Functional)</option>
+                            <option value="Grade A">Grade A (Standard)</option>
+                            <option value="Grade A+">Grade A+ (Premium)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">👥 Team Structure</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="engineerPersona">Primary Engineer Type</label>
+                        <select id="engineerPersona" required>
+                            <option value="Junior">Junior Developer</option>
+                            <option value="Mid">Mid-Level Engineer</option>
+                            <option value="Senior">Senior Engineer</option>
+                            <option value="AI/ML">AI/ML Specialist</option>
+                            <option value="Data">Data Scientist</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="engineerCount">Core Engineers Headcount</label>
+                        <input type="number" id="engineerCount" value="50" min="10" max="500" required>
+                        <span class="helper-text">Primary technical team size</span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teamLeadRatio">Team Leads & Managers</label>
+                        <select id="teamLeadRatio" required>
+                            <option value="0.05">5% (1 per 20 engineers)</option>
+                            <option value="0.10" selected>10% (1 per 10 engineers)</option>
+                            <option value="0.15">15% (1 per 7 engineers)</option>
+                        </select>
+                        <span class="helper-text">Tech leads, engineering managers, architects</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="supportRatio">Support Staff Ratio</label>
+                        <select id="supportRatio" required>
+                            <option value="0.05">Lean (5%)</option>
+                            <option value="0.10" selected>Standard (10%)</option>
+                            <option value="0.20">Heavy (20%)</option>
+                        </select>
+                        <span class="helper-text">HR, Admin, Finance, IT Support staff</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">🔬 Specialized Resources & Equipment</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="labEquipment">Lab/Testing Equipment Required</label>
+                        <select id="labEquipment" required>
+                            <option value="None" selected>None Required</option>
+                            <option value="Basic">Basic Lab Setup (₹40L - ₹85L)</option>
+                            <option value="Standard">Standard Lab (₹85L - ₹2.1Cr)</option>
+                            <option value="Advanced">Advanced Lab (₹2.1Cr - ₹4.25Cr)</option>
+                        </select>
+                        <span class="helper-text">Testing equipment, R&D labs, hardware prototyping</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="software">Enterprise Software & Tools</label>
+                        <select id="software" required>
+                            <option value="Basic" selected>Basic Tools Only</option>
+                            <option value="Standard">Standard Suite (₹42L - ₹1.27Cr/year)</option>
+                            <option value="Enterprise">Enterprise Suite (₹1.27Cr - ₹2.55Cr/year)</option>
+                        </select>
+                        <span class="helper-text">ERP, CRM, specialized industry software licenses</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">⚖️ Legal & Compliance</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="entityType">Entity Type</label>
+                        <select id="entityType" required>
+                            <option value="Private Limited" selected>Private Limited Company</option>
+                            <option value="Branch Office">Branch Office</option>
+                            <option value="LLP">Limited Liability Partnership</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sezStatus">SEZ Status</label>
+                        <select id="sezStatus" required>
+                            <option value="Non-SEZ" selected>Non-SEZ</option>
+                            <option value="SEZ">SEZ (Special Economic Zone)</option>
+                        </select>
+                        <span class="helper-text">SEZ offers tax benefits but requires additional setup</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">💰 Financial Parameters</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="exchangeRate">Exchange Rate (USD/INR)</label>
+                        <input type="number" id="exchangeRate" value="85" min="70" max="100" step="0.1" required>
+                        <span class="helper-text">Current market rate for conversion</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="managementFee">Management Fee (%)</label>
+                        <input type="number" id="managementFee" value="18" min="0" max="30" step="0.5" required>
+                        <span class="helper-text">Typical range: 15-22% for full-service GCC management</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="calculate-btn">📊 Generate Comprehensive Estimate</button>
+        </form>
+
+        <div id="results" class="results">
+            <div class="card">
+                <h2 class="section-title">💎 Executive Summary</h2>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <div class="result-label">Total Setup Cost (CapEx)</div>
+                        <div class="result-value" id="totalCapex">₹0</div>
+                        <div class="result-label" style="margin-top: 0.5rem;">USD Equivalent</div>
+                        <div class="result-value" style="font-size: 1.4rem;" id="totalCapexUSD">$0</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Monthly Operating Cost</div>
+                        <div class="result-value" id="monthlyOpex">₹0</div>
+                        <div class="result-label" style="margin-top: 0.5rem;">USD Equivalent</div>
+                        <div class="result-value" style="font-size: 1.4rem;" id="monthlyOpexUSD">$0</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">12-Month Total Investment</div>
+                        <div class="result-value highlight" id="twelveMonth">₹0</div>
+                        <div class="result-label" style="margin-top: 0.5rem;">USD Equivalent</div>
+                        <div class="result-value highlight" style="font-size: 1.6rem;" id="twelveMonthUSD">$0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">👨‍💼 Complete Team Structure & Annual Costs</h2>
+                <table class="breakdown-table">
+                    <thead>
+                        <tr><th>Role Category</th><th>Headcount</th><th>Annual Cost (INR)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Core Engineering Team</td><td id="engCount">0</td><td id="engCost">₹0</td></tr>
+                        <tr><td>Team Leads & Managers</td><td id="leadCount">0</td><td id="leadCost">₹0</td></tr>
+                        <tr><td>Support Staff (HR/Admin/Finance)</td><td id="supportCount">0</td><td id="supportCost">₹0</td></tr>
+                        <tr><td>Leadership (VP/Directors)</td><td id="leaderCount">0</td><td id="leaderCost">₹0</td></tr>
+                        <tr class="subtotal"><td>Total Team</td><td id="totalHead">0</td><td id="totalPayroll">₹0</td></tr>
+                        <tr><td colspan="2">One-Time Recruitment Costs</td><td id="recruitmentCost">₹0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">🏢 One-Time Setup Costs (CapEx Breakdown)</h2>
+                <table class="breakdown-table">
+                    <thead><tr><th>Category</th><th>Amount (INR)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Legal & Company Registration</td><td id="legal">₹0</td></tr>
+                        <tr><td>Real Estate (Security Deposit + Brokerage)</td><td id="realEstate">₹0</td></tr>
+                        <tr><td>Office Fit-Out & Interior Design</td><td id="fitOut">₹0</td></tr>
+                        <tr><td>IT Infrastructure (Hardware + Networking)</td><td id="itInfra">₹0</td></tr>
+                        <tr><td>Lab Equipment & Specialized Hardware</td><td id="lab">₹0</td></tr>
+                        <tr><td>Enterprise Software Licenses (First Year)</td><td id="softwareCost">₹0</td></tr>
+                        <tr><td>Recruitment & Onboarding</td><td id="recruitment">₹0</td></tr>
+                        <tr class="total"><td>Total CapEx Investment</td><td id="capexTotal">₹0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">📈 Monthly Operating Costs (OpEx Breakdown)</h2>
+                <table class="breakdown-table">
+                    <thead><tr><th>Category</th><th>Monthly Amount (INR)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Office Rent</td><td id="rent">₹0</td></tr>
+                        <tr><td>CAM, Utilities & Facilities Maintenance</td><td id="utilities">₹0</td></tr>
+                        <tr><td>Gross Payroll (All Staff)</td><td id="payroll">₹0</td></tr>
+                        <tr><td>Legal & Accounting Services</td><td id="legalAcct">₹0</td></tr>
+                        <tr><td>Compliance, Audit & Statutory Fees</td><td id="compliance">₹0</td></tr>
+                        <tr><td>Shared Services (Payroll/HR/IT Support)</td><td id="shared">₹0</td></tr>
+                        <tr><td>Cloud & Technology Services</td><td id="cloud">₹0</td></tr>
+                        <tr><td>Travel & Communication</td><td id="travel">₹0</td></tr>
+                        <tr class="subtotal"><td>Direct Operating Costs</td><td id="directOpex">₹0</td></tr>
+                        <tr><td>Management Fee (Partner Services)</td><td id="mgmtFee">₹0</td></tr>
+                        <tr class="total"><td>Total Monthly Invoice</td><td id="opexTotal">₹0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">📅 12-Month Cash Flow Projection</h2>
+                <table class="breakdown-table">
+                    <thead><tr><th>Phase</th><th>Timing</th><th>Amount (INR)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Legal Setup & Registration</td><td>Month 0-1</td><td id="phase1">₹0</td></tr>
+                        <tr><td>Infrastructure & Real Estate</td><td>Month 1-2</td><td id="phase2">₹0</td></tr>
+                        <tr><td>Recruitment & Mobilization</td><td>Month 2-3</td><td id="phase3">₹0</td></tr>
+                        <tr><td>Operational Costs (9 months)</td><td>Month 4-12</td><td id="phase4">₹0</td></tr>
+                        <tr class="total"><td colspan="2">Total 12-Month Investment Required</td><td id="cashflowTotal">₹0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Comprehensive data with proper INR values
+        const locationData = {
+            'Bangalore': { rent: 80 }, 'Mumbai': { rent: 120 }, 'Hyderabad': { rent: 75 },
+            'Pune': { rent: 60 }, 'Chennai': { rent: 70 }, 'Delhi NCR': { rent: 90 },
+            'Ahmedabad': { rent: 50 }, 'Tier 2': { rent: 40 }
+        };
+        
+        const personaData = {
+            'Junior': { ctc: 1200000, rec: 0.10 }, 
+            'Mid': { ctc: 2200000, rec: 0.125 },
+            'Senior': { ctc: 3500000, rec: 0.15 }, 
+            'AI/ML': { ctc: 4500000, rec: 0.20 },
+            'Data': { ctc: 3800000, rec: 0.15 }
+        };
+        
+        const gradeData = {
+            'Grade B': { fitOut: 1200 }, 
+            'Grade A': { fitOut: 2000 }, 
+            'Grade A+': { fitOut: 3500 }
+        };
+        
+        // Lab costs in INR ($50K-$500K at 85 INR/USD)
+        const labCosts = { 
+            'None': 0, 
+            'Basic': 4250000,      // ~$50K-$100K average = $75K
+            'Standard': 14875000,  // ~$100K-$250K average = $175K
+            'Advanced': 31875000   // ~$250K-$500K average = $375K
+        };
+        
+        // Software costs in INR (annual)
+        const softCosts = { 
+            'Basic': 2550000,      // ~$30K
+            'Standard': 8500000,   // ~$100K
+            'Enterprise': 19125000 // ~$225K
+        };
+
+        function fmt(v) { return '₹' + Math.round(v).toLocaleString('en-IN'); }
+        function fmtUSD(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
+
+        document.getElementById('estimatorForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get all form values
+            const loc = document.getElementById('location').value;
+            const grade = document.getElementById('officeGrade').value;
+            const persona = document.getElementById('engineerPersona').value;
+            const engCount = parseInt(document.getElementById('engineerCount').value);
+            const leadRatio = parseFloat(document.getElementById('teamLeadRatio').value);
+            const supRatio = parseFloat(document.getElementById('supportRatio').value);
+            const lab = document.getElementById('labEquipment').value;
+            const soft = document.getElementById('software').value;
+            const exRate = parseFloat(document.getElementById('exchangeRate').value);
+            const mgmtPct = parseFloat(document.getElementById('managementFee').value) / 100;
+
+            // Calculate team structure
+            const leadCnt = Math.ceil(engCount * leadRatio);
+            const supCnt = Math.ceil(engCount * supRatio);
+            const ldrCnt = Math.max(1, Math.ceil(engCount / 50)); // 1 VP/Director per 50 engineers
+            const totalHead = engCount + leadCnt + supCnt + ldrCnt;
+
+            // Salary calculations
+            const engCTC = personaData[persona].ctc;
+            const leadCTC = engCTC * 1.6; // Team leads earn 60% more
+            const supCTC = 800000;
+            const ldrCTC = 6500000;
+
+            const engAnn = engCount * engCTC;
+            const leadAnn = leadCnt * leadCTC;
+            const supAnn = supCnt * supCTC;
+            const ldrAnn = ldrCnt * ldrCTC;
+            const totalPayroll = engAnn + leadAnn + supAnn + ldrAnn;
+
+            // Recruitment costs
+            const recFee = personaData[persona].rec;
+            const engRec = engAnn * recFee;
+            const leadRec = leadAnn * 0.15;
+            const supRec = supAnn * 0.08;
+            const ldrRec = ldrAnn * 0.25;
+            const totalRec = engRec + leadRec + supRec + ldrRec;
+
+            // Real estate calculations
+            const sqft = totalHead * 120; // 120 sqft per person
+            const rentPSF = locationData[loc].rent;
+            const monthRent = sqft * rentPSF;
+
+            // CapEx calculations
+            const legalCost = 1500000; // ~$18K for legal setup
+            const secDep = monthRent * 10; // 10 months security deposit
+            const broker = monthRent * 1.5; // 1.5 months brokerage
+            const stamp = (monthRent * 12 + secDep) * 0.01; // 1% stamp duty
+
+            const fitOutRate = gradeData[grade].fitOut;
+            const fitOut = sqft * fitOutRate;
+
+            const laptops = totalHead * 150000; // ₹1.5L per workstation
+            const network = 1500000; // Base networking infrastructure
+            const servers = Math.min(3000000, totalHead * 30000); // Scalable server costs
+            const itInfra = laptops + network + servers;
+
+            const labCost = labCosts[lab];
+            const softCost = softCosts[soft];
+
+            const realEstate = secDep + broker + stamp;
+            const totalCapex = legalCost + realEstate + fitOut + itInfra + labCost + softCost + totalRec;
+
+            // OpEx calculations
+            const cam = sqft * 12; // ₹12 per sqft for CAM
+            const util = totalHead * 4000; // ₹4K per employee for utilities
+            const monthPay = totalPayroll / 12;
+            
+            // NEW ELEMENTS - Previously missing
+            const legalAcct = 150000; // Legal & Accounting monthly retainer
+            const comp = 100000; // Compliance & audit monthly
+            const shared = totalHead * 800; // ₹800 per employee for shared services
+            const cloud = 125000; // Cloud & technology services monthly
+            const trav = totalHead * 2000; // ₹2K per employee for travel/comm
+
+            const directOp = monthRent + cam + util + monthPay + legalAcct + comp + shared + cloud + trav;
+            const mgmt = directOp * mgmtPct;
+            const totalOpex = directOp + mgmt;
+
+            // 12-month projection
+            const phase1Cost = legalCost;
+            const phase2Cost = realEstate + fitOut + itInfra + labCost + softCost;
+            const phase3Cost = totalRec;
+            const phase4Cost = totalOpex * 9; // 9 months of operations
+            const twelveMonth = totalCapex + (totalOpex * 9);
+
+            // Update all UI elements
+            document.getElementById('totalCapex').textContent = fmt(totalCapex);
+            document.getElementById('totalCapexUSD').textContent = fmtUSD(totalCapex / exRate);
+            document.getElementById('monthlyOpex').textContent = fmt(totalOpex);
+            document.getElementById('monthlyOpexUSD').textContent = fmtUSD(totalOpex / exRate);
+            document.getElementById('twelveMonth').textContent = fmt(twelveMonth);
+            document.getElementById('twelveMonthUSD').textContent = fmtUSD(twelveMonth / exRate);
+
+            // Team structure
+            document.getElementById('engCount').textContent = engCount;
+            document.getElementById('engCost').textContent = fmt(engAnn);
+            document.getElementById('leadCount').textContent = leadCnt;
+            document.getElementById('leadCost').textContent = fmt(leadAnn);
+            document.getElementById('supportCount').textContent = supCnt;
+            document.getElementById('supportCost').textContent = fmt(supAnn);
+            document.getElementById('leaderCount').textContent = ldrCnt;
+            document.getElementById('leaderCost').textContent = fmt(ldrAnn);
+            document.getElementById('totalHead').textContent = totalHead;
+            document.getElementById('totalPayroll').textContent = fmt(totalPayroll);
+            document.getElementById('recruitmentCost').textContent = fmt(totalRec);
+
+            // CapEx breakdown
+            document.getElementById('legal').textContent = fmt(legalCost);
+            document.getElementById('realEstate').textContent = fmt(realEstate);
+            document.getElementById('fitOut').textContent = fmt(fitOut);
+            document.getElementById('itInfra').textContent = fmt(itInfra);
+            document.getElementById('lab').textContent = fmt(labCost);
+            document.getElementById('softwareCost').textContent = fmt(softCost);
+            document.getElementById('recruitment').textContent = fmt(totalRec);
+            document.getElementById('capexTotal').textContent = fmt(totalCapex);
+
+            // OpEx breakdown - ALL ELEMENTS INCLUDING MISSING ONES
+            document.getElementById('rent').textContent = fmt(monthRent);
+            document.getElementById('utilities').textContent = fmt(cam + util);
+            document.getElementById('payroll').textContent = fmt(monthPay);
+            document.getElementById('legalAcct').textContent = fmt(legalAcct);
+            document.getElementById('compliance').textContent = fmt(comp);
+            document.getElementById('shared').textContent = fmt(shared);
+            document.getElementById('cloud').textContent = fmt(cloud);
+            document.getElementById('travel').textContent = fmt(trav);
+            document.getElementById('directOpex').textContent = fmt(directOp);
+            document.getElementById('mgmtFee').textContent = fmt(mgmt);
+            document.getElementById('opexTotal').textContent = fmt(totalOpex);
+
+            // Cash flow projection
+            document.getElementById('phase1').textContent = fmt(phase1Cost);
+            document.getElementById('phase2').textContent = fmt(phase2Cost);
+            document.getElementById('phase3').textContent = fmt(phase3Cost);
+            document.getElementById('phase4').textContent = fmt(phase4Cost);
+            document.getElementById('cashflowTotal').textContent = fmt(twelveMonth);
+
+            // Show results with smooth scroll
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    </script>
+</body>
+</html>
